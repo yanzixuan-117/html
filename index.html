@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>节点编辑器 - Node Editor</title>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+    <div id="app">
+        <div id="container">
+            <svg id="connections"></svg>
+            <div id="canvas"></div>
+        </div>
+
+        <div id="toolbar">
+            <button class="tool-btn" data-node-type="data">+ 数据节点</button>
+            <button class="tool-btn" data-node-type="process">+ 处理节点</button>
+            <button class="tool-btn" data-node-type="output">+ 输出节点</button>
+            <button class="tool-btn" data-node-type="condition">+ 条件节点</button>
+            <button class="tool-btn" data-node-type="loop">+ 循环节点</button>
+            <div class="toolbar-divider"></div>
+            <button class="tool-btn" id="btn-run">▶ 运行</button>
+            <button class="tool-btn" id="btn-save">💾 保存</button>
+            <button class="tool-btn" id="btn-load">📂 加载</button>
+            <div class="toolbar-divider"></div>
+            <button class="tool-btn" id="btn-undo">↶ 撤销</button>
+            <button class="tool-btn" id="btn-redo">↷ 重做</button>
+            <button class="tool-btn" id="btn-clear">🗑 清空</button>
+        </div>
+
+        <div id="properties-panel">
+            <div class="panel-header">
+                <h3>节点属性</h3>
+                <button class="panel-close" id="close-properties">×</button>
+            </div>
+            <div id="properties-content"></div>
+        </div>
+
+        <div id="node-palette">
+            <div class="panel-header">
+                <h3>节点库</h3>
+                <button class="panel-close">×</button>
+            </div>
+            <input type="text" id="node-search" placeholder="搜索节点..." />
+            <div id="node-list"></div>
+        </div>
+
+        <canvas id="minimap"></canvas>
+
+        <div id="status-bar">
+            <span id="status-text">就绪</span>
+            <span id="zoom-level">100%</span>
+            <span id="node-count">节点: 0</span>
+            <span id="connection-count">连接: 0</span>
+        </div>
+
+        <div id="context-menu" class="context-menu hidden">
+            <div class="menu-item" data-action="duplicate">复制节点</div>
+            <div class="menu-item" data-action="delete">删除节点</div>
+            <div class="menu-divider"></div>
+            <div class="menu-item" data-action="group">创建分组</div>
+            <div class="menu-item" data-action="color">设置颜色</div>
+        </div>
+
+        <div id="help-panel">
+            <details>
+                <summary>快捷键</summary>
+                <div class="help-content">
+                    <div class="help-section">
+                        <h4>画布操作</h4>
+                        <p><kbd>Space</kbd> / <kbd>中键</kbd> + 拖动: 平移画布</p>
+                        <p><kbd>滚轮</kbd>: 缩放画布（以鼠标为中心）</p>
+                        <p><kbd>双击画布</kbd>: 重置视图</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>节点操作</h4>
+                        <p><kbd>Delete</kbd>: 删除选中节点</p>
+                        <p><kbd>Ctrl+C</kbd>: 复制节点</p>
+                        <p><kbd>Ctrl+V</kbd>: 粘贴节点</p>
+                        <p><kbd>Ctrl+D</kbd>: 快速复制多个节点</p>
+                        <p><kbd>Ctrl+A</kbd>: 全选节点</p>
+                        <p><kbd>F2</kbd>: 重命名节点/分组</p>
+                        <p><kbd>Shift</kbd> / <kbd>Ctrl</kbd> + 拖动节点: <strong>快速连接模式</strong></p>
+                        <p><kbd>Alt</kbd> + <strong>左键点击节点</strong>: 断开该节点的所有连接</p>
+                        <p><strong>在空白处拖拽</strong>: 框选多个节点</p>
+                        <p><kbd>Alt+G</kbd>: 打组/取消打组选中的节点</p>
+                        <p><kbd>Ctrl+/</kbd>: 折叠/展开节点</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>视图操作</h4>
+                        <p><kbd>Ctrl+0</kbd>: 重置视图</p>
+                        <p><kbd>Ctrl++</kbd>: 放大</p>
+                        <p><kbd>Ctrl+-</kbd>: 缩小</p>
+                        <p><kbd>Ctrl+9</kbd>: 适应画布</p>
+                        <p><kbd>Ctrl+8</kbd>: 适应选区</p>
+                        <p><kbd>Space</kbd> / <kbd>中键</kbd> + 拖动: 平移画布</p>
+                        <p><kbd>滚轮</kbd>: 缩放画布（以鼠标为中心）</p>
+                        <p><kbd>双击画布</kbd>: 重置视图</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>对齐和分布</h4>
+                        <p>右键菜单 → 对齐: 多种对齐选项</p>
+                        <p>支持: 左、右、上、下、居中对齐</p>
+                        <p>支持: 水平、垂直分布</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>编辑操作</h4>
+                        <p><kbd>Ctrl+Z</kbd>: 撤销</p>
+                        <p><kbd>Ctrl+Y</kbd>: 重做</p>
+                        <p><kbd>Ctrl+S</kbd>: 保存工作流</p>
+                        <p><kbd>Ctrl+O</kbd>: 加载工作流</p>
+                        <p><kbd>Esc</kbd>: 取消选择</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>其他</h4>
+                        <p><kbd>F</kbd>: 查找节点</p>
+                        <p><kbd>R</kbd>: 运行工作流</p>
+                        <p><kbd>Esc</kbd>: 取消操作</p>
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        <div id="notification" class="notification hidden">
+            <span class="notification-icon">💡</span>
+            <span class="notification-message">提示：在空白处拖拽可框选节点，Alt+G 可打组！</span>
+            <button class="notification-close">×</button>
+        </div>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/node-types/base.js"></script>
+    <script src="js/node-types/data-node.js"></script>
+    <script src="js/node-types/process-node.js"></script>
+    <script src="js/node-types/output-node.js"></script>
+    <script src="js/node-types/condition-node.js"></script>
+    <script src="js/node-types/loop-node.js"></script>
+    <script src="js/state-manager.js"></script>
+    <script src="js/connection-manager.js"></script>
+    <script src="js/node-manager.js"></script>
+    <script src="js/selection-manager.js"></script>
+    <script src="js/group-manager.js"></script>
+    <script src="js/shortcut-manager.js"></script>
+    <script src="js/align-manager.js"></script>
+    <script src="js/context-menu-manager.js"></script>
+    <script src="js/zoom-manager.js"></script>
+    <script src="js/properties-panel.js"></script>
+    <script src="js/minimap.js"></script>
+    <script src="js/history-manager.js"></script>
+    <script src="js/file-manager.js"></script>
+    <script src="js/workflow-executor.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/node-enhancements.js"></script>
+    <script src="js/enhancements.js"></script>
+</body>
+</html>
